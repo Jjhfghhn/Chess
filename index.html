@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مدرّب افتتاحيات الشطرنج</title>
+<meta name="claude:search" content="مدرّب افتتاحيات شطرنج تفاعلي باللغة العربية. يستكشف المستخدم الافتتاحيات على رقعة تعمل باللمس مع أسهم للنقلات، أو يختبر حفظه أمام خصم آلي.">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#17233a;--mute:#5d6a7e;--acc:#2457d6;--line:#d5dbe4;--l:#eae3d2;--d:#7b8f6a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111a2b;--card:#1b263b;--ink:#e8edf6;--mute:#9daac0;--acc:#6f9bff;--line:#31405c;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#111a2b;--card:#1b263b;--ink:#e8edf6;--mute:#9daac0;--acc:#6f9bff;--line:#31405c;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Readex Pro',system-ui,sans-serif;line-height:1.6}
+main{max-width:980px;margin:auto;padding:12px;display:grid;gap:12px}
+@media(min-width:760px){main{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}}
+h1{font-size:1.15rem;margin:0}#name{min-height:3.4em;margin:6px 0}#name b{display:block;font-size:1.1rem}#name span{color:var(--mute);font-size:.9rem}
+#wrap{position:relative;width:100%;max-width:min(100%,80vh);margin:auto;aspect-ratio:1;direction:ltr}
+#board{display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;container-type:inline-size}
+.sq{display:flex;align-items:center;justify-content:center;background:var(--l);position:relative;min-width:0;min-height:0}.sq.d{background:var(--d)}
+.sq.sel,.sq.last{box-shadow:inset 0 0 0 100px #f5d14266}.sq.t::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:#0004}
+.p{font-size:10cqw;line-height:1;z-index:1;cursor:grab}.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 3px #000}.b{color:#161616;text-shadow:0 0 2px #fff8}
+svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+button,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px}
+button{cursor:pointer}button.on{background:var(--acc);border-color:var(--acc);color:#fff}:focus-visible{outline:3px solid var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}.row>*{flex:1}
+.sw{flex:0 0 44px;padding:0}
+section{background:var(--card);border-radius:14px;padding:12px}
+#msg{border-inline-start:4px solid var(--acc);padding:6px 10px;margin:10px 0;min-height:3em}
+#msg.bad{border-color:#d63b3b}#msg.ok{border-color:#2f9e5b}#msg.oob{border-color:#e08a00}
+.mv{display:flex;justify-content:space-between;width:100%;margin-top:6px;gap:8px}
+#hist{direction:ltr;text-align:left;color:var(--mute);font-size:.9rem;margin-top:10px}
+#secs{flex-wrap:nowrap;overflow-x:auto}#secs>*{flex:0 0 auto}
+small{color:var(--mute);display:block;margin-top:8px}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<div>
+<h1>مدرّب الافتتاحيات</h1>
+<div id="name" aria-live="polite"></div>
+<div id="wrap"><div id="board"></div><svg id="arrows" viewBox="0 0 8 8"></svg></div>
+<div class="row"><button id="undo">تراجع</button><button id="reset">من البداية</button><button id="flip">اقلب الرقعة</button></div>
+<div class="row" id="themes"></div>
+</div>
+<section>
+<div class="row" style="margin-top:0"><button id="mExp" class="on">الاستكشاف</button><button id="mTr">المدرّب</button></div>
+<div class="row" id="secs"></div>
+<div class="row"><select id="line" aria-label="التفرع"></select></div>
+<div id="trainer" hidden>
+<label class="row" style="flex-wrap:nowrap"><input type="checkbox" id="teach" style="flex:0" checked><span>علّمني الرد بعد كل نقلة للخصم</span></label>
+<div class="row"><select id="color" aria-label="لون قطعك"><option value="w">ألعب بالأبيض</option><option value="b">ألعب بالأسود</option></select></div>
+<label class="row" style="flex-wrap:nowrap"><input type="checkbox" id="weird" style="flex:0"><span>اسمح للخصم بنقلات خارج الكتاب</span></label>
+<div class="row"><button id="start" class="on">ابدأ التدريب</button><button id="hint">تلميح</button></div>
+</div>
+<div id="msg" role="status"></div>
+<div class="row"><button id="all">كل النقلات الممكنة وردّها</button></div>
+<div id="moves"></div>
+<div id="hist"></div>
+<small>النسب تقديرية للتوضيح (نقاط الطرف صاحب الدور)، وليست من قاعدة مباريات حية. اقتراحات خارج الكتاب من محرك مبسّط.</small>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+// [الافتتاحية، التفرع، النقلات، نتيجة الأبيض التقديرية %]
+const DB=[
+["الافتتاح الإيطالي","جيوكو بيانيسيمو","e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O",53],
+["الافتتاح الإيطالي","هجوم الوسط","e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+ Nc3",51],
+["الافتتاح الإيطالي","دفاع الفارسين","e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5 Bb5+ c6 dxc6 bxc6",50],
+["الافتتاح الإيطالي","جامبيت إيفانز","e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4",52],
+["الافتتاح الإسباني","الإغلاق","e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O",55],
+["الافتتاح الإسباني","دفاع برلين","e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4 d4 Nd6 Bxc6 dxc6 dxe5 Nf5 Qxd8+ Kxd8",52],
+["الافتتاح الإسباني","تفرع التبادل","e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 O-O f6 d4",53],
+["الدفاع الصقلي","نايدورف","e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3 e5 Nb3 Be6",51],
+["الدفاع الصقلي","التنين","e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3 Bg7 f3 O-O Qd2 Nc6",53],
+["الدفاع الصقلي","سفيشنيكوف","e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5 Ndb5 d6 Bg5 a6 Na3 b5",51],
+["الدفاع الصقلي","ألابين","e4 c5 c3 d5 exd5 Qxd5 d4 Nf6 Nf3",50],
+["الدفاع الفرنسي","تفرع التقدم","e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6",52],
+["الدفاع الفرنسي","وينافر","e4 e6 d4 d5 Nc3 Bb4 e5 c5 a3 Bxc3+ bxc3 Ne7",53],
+["الدفاع الفرنسي","الكلاسيكي","e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7 e5 Nfd7 Bxe7 Qxe7",54],
+["الدفاع الفرنسي","تاراش","e4 e6 d4 d5 Nd2 c5 exd5 exd5 Ngf3 Nc6",53],
+["الدفاع الفرنسي","تفرع التبادل","e4 e6 d4 d5 exd5 exd5 Nf3 Nf6 Bd3 Bd6",50],
+["جامبيت الملكة","المقبول","d4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5 O-O a6",55],
+["جامبيت الملكة","المرفوض","d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 Nbd7",55],
+["جامبيت الملكة","الدفاع السلافي","d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5 e3 e6 Bxc4 Bb4",53],
+["جامبيت الملكة","تفرع التبادل","d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 c6 e3 Be7",56],
+["الافتتاح الإنجليزي","الصقلي المعكوس","c4 e5 Nc3 Nf6 Nf3 Nc6 g3 d5 cxd5 Nxd5 Bg2 Nb6",53],
+["الافتتاح الإنجليزي","المتماثل","c4 c5 Nf3 Nf6 Nc3 Nc6 g3 g6 Bg2 Bg7 O-O O-O",52],
+["الافتتاح الإنجليزي","ميكيناس","c4 Nf6 Nc3 e6 e4 d5 e5 d4",54],
+["دفاع كارو-كان","الكلاسيكي","e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6",53],
+["دفاع كارو-كان","تفرع التقدم","e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5",53],
+["دفاع الملك الهندي","الكلاسيكي","d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 O-O Nc6",55]];
+
+const MORE=[
+["الافتتاح الإيطالي","e4 e5 Nf3 Nc6 Bc4",52,"الهنغاري:Be7 d4 d6|جيوكو الهادئ:Bc5 d3 Nf6 O-O d6|تبييت مبكر:Bc5 O-O Nf6 d3 d6|فخ بلاكبرن:Nd4 Nxd4 exd4 c3|دفاع باريس:d6 c3 Bg4|روسو:f5 d3 Nf6|هجوم ماكس لانج:Bc5 O-O Nf6 d4 exd4 e5 d5|جامبيت ميلر:Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+ Nc3 Nxe4 O-O Bxc3|بيرد:Bc5 c3 Qe7 d4 Bb6|الانسحاب إلى b6:Bc5 c3 Bb6 d4 Qe7|الفارسان الهادئ:Nf6 d3 Be7 O-O O-O|الفارسان المفتوح:Nf6 d4 exd4 O-O Nxe4 Re1 d5|كبد القلي:Nf6 Ng5 d5 exd5 Nxd5 Nxf7 Kxf7 Qf3+ Ke6|تراكسلر:Nf6 Ng5 Bc5 Nxf7 Bxf2+|أولفيستاد:Nf6 Ng5 d5 exd5 b5|فريتز:Nf6 Ng5 d5 exd5 Nd4 c3 b5|إيفانز المرفوض:Bc5 b4 Bb6 a4 a6"],
+["الافتتاح الإسباني","e4 e5 Nf3 Nc6 Bb5",53,"المفتوح:a6 Ba4 Nf6 O-O Nxe4 d4 b5 Bb3 d5|مارشال:a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O c3 d5|تشيغورين:a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3 Na5 Bc2 c5|برير:a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3 Nb8|زايتسيف:a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3 Bb7|أرخانجل:a6 Ba4 Nf6 O-O b5 Bb3 Bb7|مولر:a6 Ba4 Nf6 O-O Bc5 c3 b5|ورال:a6 Ba4 Nf6 Qe2 b5 Bb3 Be7|شتاينيتز المؤجل:a6 Ba4 d6 c3 Bd7|شتاينيتز:d6 d4 Bd7 Nc3|شليمان:f5 Nc3 fxe4 Nxe4|الكلاسيكي:Bc5 c3 Nf6|بيرد:Nd4 Nxd4 exd4 O-O|كوزيو:Nge7 O-O g6|سميسلوف:g6 c3 a6 Ba4 d6|برلين المضاد:Nf6 d3 Bc5 c3 O-O|التبادل الكلاسيكي:a6 Bxc6 dxc6 O-O Bg4 h3 h5|سفينة نوح:a6 Ba4 d6 d4 b5 Bb3 Nxd4 Nxd4 exd4"],
+["الدفاع الصقلي","e4 c5",52,"شيفينينغن:Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 e6|الكلاسيكي:Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 Nc6|تايمانوف:Nf3 e6 d4 cxd4 Nxd4 Nc6 Nc3 Qc7|كان:Nf3 e6 d4 cxd4 Nxd4 a6 Bd3|التنين المسرّع:Nf3 Nc6 d4 cxd4 Nxd4 g6 Nc3 Bg7|كالاشنيكوف:Nf3 Nc6 d4 cxd4 Nxd4 e5 Nb5 d6|روسوليمو:Nf3 Nc6 Bb5 g6 O-O Bg7|موسكو:Nf3 d6 Bb5+ Bd7 Bxd7+ Qxd7|المغلق:Nc3 Nc6 g3 g6 Bg2 Bg7 d3 d6|الهجوم الكبير:Nc3 Nc6 f4 g6 Nf3 Bg7|سميث-مورا:d4 cxd4 c3 dxc3 Nxc3|جامبيت الجناح:b4 cxb4 a3|أوكيلي:Nf3 a6 c3 d5|نيمزوفيتش:Nf3 Nf6 e5 Nd5 Nc3|الهجوم الإنجليزي:Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3 e6 f3 b5|البيدق المسموم:Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Bg5 e6 f4 Qb6|الهجوم اليوغسلافي:Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3 Bg7 f3 Nc6 Qd2 O-O Bc4 Bd7"],
+["الدفاع الفرنسي","e4 e6",52,"ميلنر-باري:d4 d5 e5 c5 c3 Nc6 Nf3 Qb6 Bd3 cxd4 cxd4 Bd7|التقدم مع Bd7:d4 d5 e5 c5 c3 Nc6 Nf3 Bd7 Be2|التقدم مع a3:d4 d5 e5 c5 c3 Nc6 Nf3 Qb6 a3 c4|روبنشتاين:d4 d5 Nc3 dxe4 Nxe4 Nd7 Nf3 Ngf6|فورت نوكس:d4 d5 Nc3 dxe4 Nxe4 Bd7 Nf3 Bc6|بيرن:d4 d5 Nc3 Nf6 Bg5 dxe4 Nxe4 Be7|ماكاتشون:d4 d5 Nc3 Nf6 Bg5 Bb4 e5 h6|شتاينيتز:d4 d5 Nc3 Nf6 e5 Nfd7 f4 c5 Nf3 Nc6|وينافر والبيدق المسموم:d4 d5 Nc3 Bb4 e5 c5 a3 Bxc3+ bxc3 Ne7 Qg4 Qc7|وينافر مع Qg4:d4 d5 Nc3 Bb4 e5 c5 Qg4 Ne7|تاراش المغلق:d4 d5 Nd2 Nf6 e5 Nfd7 Bd3 c5 c3 Nc6|تاراش مع Be7:d4 d5 Nd2 Be7 Ngf3 Nf6|الهجوم الهندي:d3 d5 Nd2 Nf6 Ngf3 c5 g3|الفارسان:Nf3 d5 Nc3 Nf6|تشيغورين:Qe2 c5 Nf3 Nc6|الجناح:Nf3 d5 e5 c5 b4"],
+["جامبيت الملكة","d4 d5 c4",54,"تاراش:e6 Nc3 c5 cxd5 exd5 Nf3 Nc6 g3|شبه تاراش:e6 Nc3 Nf6 Nf3 c5 cxd5 Nxd5|راغوزين:e6 Nc3 Nf6 Nf3 Bb4|فيينا:e6 Nc3 Nf6 Nf3 dxc4 e4 Bb4|كامبردج:e6 Nc3 Nf6 Bg5 Nbd7 e3 c6 Nf3 Qa5|لاسكر:e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 h6 Bh4 Ne4|تارتاكوير:e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 h6 Bh4 b6|كتالوني:e6 Nf3 Nf6 g3 Be7 Bg2 O-O|شبه السلافي ميران:c6 Nf3 Nf6 Nc3 e6 e3 Nbd7 Bd3 dxc4 Bxc4 b5|شبه السلافي المضاد:c6 Nf3 Nf6 Nc3 e6 Bg5 dxc4 e4 b5|تشيبانينكو:c6 Nf3 Nf6 Nc3 a6 e3 b5|تبادل السلافي:c6 cxd5 cxd5 Nc3 Nf6|تشيغورين:Nc6 Nc3 dxc4 Nf3 Nf6|ألبين المضاد:e5 dxe5 d4 Nf3 Nc6|البلطيقي:Bf5 cxd5 Bxb1 Qa4+ c6|مارشال:Nf6 cxd5 Nxd5 Nf3|المقبول مع e4:dxc4 e4 e5 Nf3 exd4 Bxc4"],
+["الافتتاح الإنجليزي","c4",53,"الأحصنة الأربعة e3:e5 Nc3 Nf6 Nf3 Nc6 e3 Bb4|الأحصنة الأربعة d4:e5 Nc3 Nf6 Nf3 Nc6 d4 exd4 Nxd4|كيريس:e5 Nc3 Nf6 Nf3 Nc6 g3 Bb4|المغلق:e5 Nc3 Nc6 g3 g6 Bg2 Bg7 d3 d6|بريمن:e5 Nc3 Nf6 g3 c6 Nf3 e4 Nd4|التنين المعكوس:e5 g3 Nf6 Bg2 d5 cxd5 Nxd5|القنفذ:c5 Nf3 Nf6 Nc3 e6 g3 b6 Bg2 Bb7|روبنشتاين:c5 Nc3 Nf6 g3 d5 cxd5 Nxd5 Bg2 Nc7|المتماثل d4:c5 Nf3 Nf6 d4 cxd4 Nxd4|بوتفينيك:c5 Nc3 Nc6 g3 g6 Bg2 Bg7 e4|أنجلو-سلافي:c6 Nf3 d5 b3 Nf6|مناورة الملكة:e6 Nf3 d5 g3 Nf6 Bg2|أنجلو-هندي:Nf6 Nc3 g6 g3 Bg7 Bg2 O-O|غرونفيلد المعكوس:Nf6 Nc3 d5 cxd5 Nxd5 g3 g6|نيمزو-إنجليزي:Nf6 Nc3 e6 Nf3 Bb4|الهولندي:f5 Nc3 Nf6 g3 g6|الإنجليزي b6:b6 Nc3 Bb7 e4 e6|أنجلو-إسكندنافي:d5 cxd5 Qxd5 Nc3 Qa5"],
+["دفاع كارو-كان","e4 c6",53,"تبادل:d4 d5 exd5 cxd5 Bd3 Nc6 c3 Nf6|بانوف:d4 d5 exd5 cxd5 c4 Nf6 Nc3 e6|بانوف مع g6:d4 d5 exd5 cxd5 c4 Nf6 Nc3 g6|كاربوف:d4 d5 Nc3 dxe4 Nxe4 Nd7 Ng5 Ngf6|برونشتاين-لارسن:d4 d5 Nc3 dxe4 Nxe4 Nf6 Nxf6+ gxf6|تارتاكوير:d4 d5 Nc3 dxe4 Nxe4 Nf6 Nxf6+ exf6|الحصانين:Nc3 d5 Nf3 Bg4 h3 Bxf3 Qxf3|الفنتازيا:d4 d5 f3 e6 Nc3 Bb4|التقدم c5:d4 d5 e5 c5 dxc5 e6|تال:d4 d5 e5 Bf5 h4 h5|فان دير فيل:d4 d5 e5 Bf5 Nc3 e6 g4 Bg6|شورت:d4 d5 e5 Bf5 Nf3 e6 Be2 Nd7|الهادئ d3:d4 d5 Nd2 dxe4 Nxe4 Bf5|الهندي المعكوس:d3 d5 Nd2 e5 Ngf3 Bd6|التبادل المتسارع:c4 d5 exd5 cxd5 cxd5 Nf6|الكلاسيكي الرئيسي:d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6 Nf3 Nd7|الكلاسيكي Bc4:d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 Bc4 e6|جامبيت:d4 d5 Nc3 dxe4 f3 exf3 Nxf3|خروج الوزير:Nf3 d5 exd5 cxd5 Ne5 Nc6"],
+["دفاع الملك الهندي","d4 Nf6 c4 g6",54,"زيميش:Nc3 Bg7 e4 d6 f3 O-O Be3 e5|زيميش جامبيت:Nc3 Bg7 e4 d6 f3 O-O Be3 c5|البيادق الأربعة:Nc3 Bg7 e4 d6 f4 O-O Nf3 c5|أفيرباخ:Nc3 Bg7 e4 d6 Be2 O-O Bg5 c5|ماكاغونوف:Nc3 Bg7 e4 d6 h3 O-O Nf3 e5|مار ديل بلاتا:Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 O-O Nc6 d5 Ne7|بيتروسيان:Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 d5 a5|التبادل:Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 dxe5 dxe5|جليغوريتش:Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 Be3 Ng4|نا6:Nc3 Bg7 e4 d6 Nf3 O-O Be2 Na6|فيانكيتو:Nf3 Bg7 g3 O-O Bg2 d6 O-O Nbd7|فيانكيتو Nc6:Nf3 Bg7 g3 O-O Bg2 d6 O-O Nc6|فيانكيتو c5:Nf3 Bg7 g3 O-O Bg2 d6 O-O c5|سميسلوف:Nc3 Bg7 Nf3 d6 Bg5 h6 Bh4|لندن ضد الهندي:Nc3 Bg7 Nf3 d6 Bf4 O-O|الهادئ e3:Nc3 Bg7 e4 d6 Nge2 O-O Ng3 e5|سيميه:Nc3 Bg7 e4 d6 Bd3 O-O Nge2 Nc6|البيادق الأربعة e5:Nc3 Bg7 e4 d6 f4 O-O Nf3 Na6|غرونفيلد:Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7|التبادل المبكر Bg5:Nc3 Bg7 e4 d6 Be2 O-O Bg5 h6 Be3"]];
+MORE.forEach(([o,pre,sc,t])=>t.split('|').forEach(x=>{const[v,m]=x.split(':');DB.push([o,v,pre+' '+m,sc])}));
+const EN=[
+["Italian Game","Giuoco Pianissimo|Center Attack|Two Knights Defense|Evans Gambit|Hungarian Defense|Giuoco Piano: Quiet|Early Castling|Blackburne Shilling Trap|Paris Defense|Rousseau Gambit|Max Lange Attack|Møller Gambit|Bird’s Attack Line|Giuoco Piano: ...Bb6|Two Knights: Quiet ...Be7|Two Knights: Open 4.d4|Fried Liver Attack|Traxler Counterattack|Ulvestad Variation|Fritz Variation|Evans Gambit Declined"],
+["Ruy Lopez (Spanish)","Closed Defense|Berlin Defense|Exchange Variation|Open Defense|Marshall Attack|Chigorin Variation|Breyer Variation|Zaitsev Variation|Arkhangelsk Variation|Møller Defense|Worrall Attack|Steinitz Deferred|Steinitz Defense|Schliemann (Jaenisch) Gambit|Classical Defense|Bird’s Defense|Cozio Defense|Smyslov (Fianchetto) Defense|Anti-Berlin 4.d3|Exchange: 5...Bg4|Noah’s Ark Trap"],
+["Sicilian Defense","Najdorf|Dragon|Sveshnikov|Alapin|Scheveningen|Classical|Taimanov|Kan|Accelerated Dragon|Kalashnikov|Rossolimo|Moscow Variation|Closed Sicilian|Grand Prix Attack|Smith-Morra Gambit|Wing Gambit|O’Kelly Variation|Nimzowitsch Variation|English Attack|Poisoned Pawn|Yugoslav Attack"],
+["French Defense","Advance Variation|Winawer|Classical|Tarrasch|Exchange Variation|Milner-Barry Gambit|Advance: 5...Bd7|Advance: 6.a3|Rubinstein|Fort Knox|Burn Variation|McCutcheon|Steinitz Variation|Winawer: Poisoned Pawn|Winawer: 4.e5 c5 5.Qg4|Tarrasch: Closed|Tarrasch: 3...Be7|King’s Indian Attack|Two Knights|Chigorin 2.Qe2|Wing Gambit"],
+["Queen’s Gambit","Accepted (QGA)|Declined (QGD)|Slav Defense|Exchange Variation|Tarrasch Defense|Semi-Tarrasch|Ragozin|Vienna Variation|Cambridge Springs|Lasker Defense|Tartakower Defense|Catalan|Semi-Slav: Meran|Anti-Meran Gambit|Chebanenko Slav|Exchange Slav|Chigorin Defense|Albin Countergambit|Baltic Defense|Marshall Defense|QGA: 3.e4"],
+["English Opening","Reversed Sicilian|Symmetrical|Mikenas-Carls|Four Knights: e3|Four Knights: d4|Keres Line|Closed System|Bremen System|Reversed Dragon|Hedgehog|Rubinstein|Symmetrical: d4|Botvinnik System|Anglo-Slav|Queen’s Gambit Style|King’s Indian Setup|Reversed Grünfeld|Nimzo-English|Anglo-Dutch|English Defense (...b6)|Anglo-Scandinavian"],
+["Caro-Kann Defense","Classical|Advance Variation|Exchange Variation|Panov Attack|Panov: ...g6|Karpov Variation|Bronstein-Larsen|Tartakower Variation|Two Knights|Fantasy Variation|Advance: 3...c5|Tal Variation|Van der Wiel Attack|Short Variation|3.Nd2 Line|King’s Indian Attack|Accelerated Panov|Classical: Main Line|Classical: 6.Bc4|Gambit 4.f3|Two Knights: 3.exd5"],
+["King’s Indian Defense","Classical|Sämisch|Sämisch Gambit|Four Pawns Attack|Averbakh|Makogonov|Mar del Plata|Petrosian|Exchange Variation|Gligoric|Na6 Variation|Fianchetto: ...Nbd7|Fianchetto: ...Nc6|Fianchetto: ...c5|Smyslov Variation|London vs KID|Nge2 and Ng3|Seirawan Setup|Four Pawns: ...Na6|Grünfeld Defense|Averbakh: ...h6"]];
+const NEW=[
+"Two Knights: 4.d3 Bc5:Nf6 d3 Bc5 c3 a6|Møller Attack:Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+ Nc3 Nxe4 O-O Bxc3 d5|Lolli Attack:Nf6 Ng5 d5 exd5 Nxd5 d4",
+"Anti-Marshall 8.a4:a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O a4|Anderssen 5.d3:a6 Ba4 Nf6 d3 b5 Bb3|Exchange: 5...Qd6:a6 Bxc6 dxc6 O-O Qd6",
+"Najdorf: 6.Be2:Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be2 e5|Najdorf: Fischer-Sozin:Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Bc4 e6|Maroczy Bind:Nf3 Nc6 d4 cxd4 Nxd4 g6 c4 Bg7",
+"Winawer: Exchange:d4 d5 Nc3 Bb4 exd5 exd5|Alekhine-Chatard Attack:d4 d5 Nc3 Nf6 Bg5 Be7 e5 Nfd7 h4|Tarrasch: Open:d4 d5 Nd2 c5 Ngf3 cxd4 exd5 Qxd5",
+"Schlechter Slav:c6 Nf3 Nf6 Nc3 g6|QGA: 3.e3:dxc4 e3 Nf6 Bxc4 e6|QGD: 5.Bf4:e6 Nc3 Nf6 Nf3 Be7 Bf4 O-O",
+"Agincourt Defense:e6 g3 d5 Bg2 Nf6|Symmetrical: Fianchetto:c5 g3 g6 Bg2 Bg7|Reversed Dragon: ...Nb6:e5 Nc3 Nf6 g3 d5 cxd5 Nxd5 Bg2 Nb6",
+"Exchange: 4.Bf4:d4 d5 exd5 cxd5 Bf4 Nc6|Advance: 4.Nc3:d4 d5 e5 Bf5 Nc3 Qb6|Karpov: 5.Nf3:d4 d5 Nd2 dxe4 Nxe4 Nd7 Nf3 Ngf6",
+"Classical: 7...exd4:Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 O-O exd4 Nxd4 Re8|Classical: 7...Nbd7:Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 O-O Nbd7|Fianchetto: Panno:Nf3 Bg7 g3 O-O Bg2 d6 Nc3 Nc6 O-O a6"];
+const PRE=["e4 e5 Nf3 Nc6 Bc4","e4 e5 Nf3 Nc6 Bb5","e4 c5","e4 e6","d4 d5 c4","c4","e4 c6","d4 Nf6 c4 g6"];
+[...new Set(DB.map(l=>l[0]))].forEach((ar,i)=>{const[o,names]=EN[i],rows=DB.filter(l=>l[0]==ar),n=names.split('|');if(n.length!=rows.length)console.error('count',o,n.length,rows.length);
+ rows.forEach((l,j)=>{l[0]=o;l[1]=n[j]});NEW[i].split('|').forEach(x=>{const k=x.lastIndexOf(':');DB.push([o,x.slice(0,k),PRE[i]+' '+x.slice(k+1),rows[0][3]])})});
+[
+["London System","d4 d5 Bf4",53,"Main Line:Nf6 e3 c5 c3 Nc6 Nd2 e6 Ngf3 Bd6|vs ...Bf5:Nf6 e3 Bf5 c4 e6|Early ...c5:c5 e3 Nc6 c3 Qb6 Qb3|...e6 Setup:e6 e3 Bd6 Bg3 Nf6|Jobava Style:Nf6 Nc3 a6 e3|...g6 Setup:Nf6 Nf3 g6 e3 Bg7 Be2 O-O"],
+["Scotch Game","e4 e5 Nf3 Nc6 d4",53,"Classical:exd4 Nxd4 Bc5 Be3 Qf6 c3|Schmidt:exd4 Nxd4 Nf6 Nxc6 bxc6 e5 Qe7|Scotch Gambit:exd4 Bc4 Nf6 e5 d5|Göring Gambit:exd4 c3 dxc3 Nxc3|Steinitz:exd4 Nxd4 Qh4 Nc3 Bb4|Potter:exd4 Nxd4 Bc5 Nb3 Bb6"],
+["Vienna Game","e4 e5 Nc3",52,"Vienna Gambit:Nf6 f4 d5 fxe5 Nxe4|Bishop Line:Nf6 Bc4 Nc6 d3|Frankenstein-Dracula:Nf6 Bc4 Nxe4 Qh5 Nd6 Bb3|Fianchetto:Nc6 g3 g6 Bg2 Bg7|Max Lange:Nc6 f4 exf4 Nf3 g5"],
+["King’s Gambit","e4 e5 f4",50,"Accepted:exf4 Nf3 g5 h4 g4 Ne5|Bishop’s Gambit:exf4 Bc4 Qh4+ Kf1|Fischer Defense:exf4 Nf3 d6 d4 g5|Modern Defense:exf4 Nf3 d5 exd5 Nf6|Declined:Bc5 Nf3 d6|Falkbeer:d5 exd5 e4 d3 Nf6"],
+["Petrov Defense","e4 e5 Nf3 Nf6",53,"Classical:Nxe5 d6 Nf3 Nxe4 d4 d5 Bd3|5.Nc3:Nxe5 d6 Nf3 Nxe4 Nc3 Nxc3 dxc3 Be7|Steinitz:d4 Nxe4 Bd3 d5 Nxe5|Three Knights:Nc3 Nc6 Bb5 Bb4|Stafford Gambit:Nxe5 Nc6 Nxc6 dxc6 d3 Bc5"],
+["Philidor Defense","e4 e5 Nf3 d6",55,"Exchange:d4 exd4 Nxd4 Nf6 Nc3 Be7|Hanham:d4 Nd7 Bc4 c6 O-O Be7|Morphy Trap Line:d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4|Nimzowitsch:d4 Nf6 Nc3 Nbd7"],
+["Scandinavian Defense","e4 d5",54,"Main Line:exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6|Qd6:exd5 Qxd5 Nc3 Qd6 d4 Nf6 Nf3 a6|Qd8:exd5 Qxd5 Nc3 Qd8 d4 Nf6|Modern:exd5 Nf6 d4 Nxd5 Nf3 g6|Portuguese:exd5 Nf6 d4 Bg4 f3 Bf5|Icelandic:exd5 Nf6 c4 e6"],
+["Pirc Defense","e4 d6 d4 Nf6 Nc3 g6",54,"Austrian Attack:f4 Bg7 Nf3 O-O Bd3|Classical:Nf3 Bg7 Be2 O-O O-O c6|150 Attack:Be3 c6 Qd2 b5|Fianchetto:g3 Bg7 Bg2 O-O|Byrne:Bg5 Bg7 Qd2 h6"],
+["Modern Defense","e4 g6",55,"Standard:d4 Bg7 Nc3 d6 Be3 a6|Three Pawns:d4 Bg7 c3 d6 f4|Averbakh:d4 Bg7 c4 d6 Nc3 Nc6|Gurgenidze:d4 Bg7 Nc3 c6 f4 d5"],
+["Alekhine Defense","e4 Nf6 e5 Nd5",55,"Modern:d4 d6 Nf3 Bg4 Be2 e6|Four Pawns:d4 d6 c4 Nb6 f4 dxe5 fxe5|Exchange:d4 d6 c4 Nb6 exd6 cxd6|Larsen:d4 d6 Nf3 dxe5 Nxe5"],
+["Nimzo-Indian Defense","d4 Nf6 c4 e6 Nc3 Bb4",53,"Rubinstein:e3 O-O Bd3 d5 Nf3 c5|Classical:Qc2 O-O a3 Bxc3+ Qxc3 b6|Sämisch:a3 Bxc3+ bxc3 c5|Leningrad:Bg5 h6 Bh4 c5|Kasparov:Nf3 c5 g3|Fischer Variation:e3 b6 Nge2 Ba6"],
+["Queen’s Indian Defense","d4 Nf6 c4 e6 Nf3 b6",54,"Fianchetto:g3 Ba6 b3 Bb4+ Bd2 Be7|Classical:g3 Bb7 Bg2 Be7 O-O O-O|Petrosian:a3 Bb7 Nc3 d5|Kasparov:Nc3 Bb7 a3 d5|4.e3:e3 Bb7 Bd3 d5"],
+["Grünfeld Defense","d4 Nf6 c4 g6 Nc3 d5",54,"Exchange:cxd5 Nxd5 e4 Nxc3 bxc3 Bg7 Bc4 c5 Ne2|Russian:Nf3 Bg7 Qb3 dxc4 Qxc4 O-O e4|Bf4:Bf4 Bg7 e3 c5|3-Knights Bg5:Nf3 Bg7 Bg5 Ne4|Modern Exchange:cxd5 Nxd5 e4 Nxc3 bxc3 Bg7 Nf3 c5 Rb1"],
+["Catalan Opening","d4 Nf6 c4 e6 g3",55,"Open:d5 Bg2 dxc4 Nf3 a6 O-O Nc6|Closed:d5 Bg2 Be7 Nf3 O-O O-O Nbd7|Bb4+:d5 Bg2 Bb4+ Bd2 Be7|...c5:c5 Nf3 cxd4 Nxd4"],
+["Dutch Defense","d4 f5",55,"Stonewall:c4 Nf6 g3 e6 Bg2 d5 Nf3 c6|Leningrad:g3 Nf6 Bg2 g6 Nf3 Bg7|Classical:c4 Nf6 g3 e6 Bg2 Be7 Nf3 O-O|Staunton Gambit:e4 fxe4 Nc3 Nf6 Bg5|2.Bg5:Bg5 g6 Nc3 d5"],
+["Benoni Defense","d4 Nf6 c4 c5 d5",55,"Modern:e6 Nc3 exd5 cxd5 d6 e4 g6 Nf3 Bg7|Taimanov:e6 Nc3 exd5 cxd5 d6 e4 g6 f4 Bg7 Bb5+|Czech:e5 Nc3 d6 e4 Be7|Snake:e6 Nc3 exd5 cxd5 Bd6"],
+["Benko Gambit","d4 Nf6 c4 c5 d5 b5",53,"Accepted:cxb5 a6 bxa6 g6 Nc3 Bxa6|5.b6:cxb5 a6 b6 Qxb6|Declined:Nf3 g6 cxb5 a6|Quiet e3:cxb5 a6 Nc3 axb5 e4 b4"],
+["Réti Opening","Nf3 d5",53,"Réti Gambit:c4 dxc4 e3 Nf6 Bxc4 e6|Advance:c4 d4 b4 f6|King’s Indian Attack:g3 Nf6 Bg2 e6 O-O Be7 d3|Slav Setup:c4 c6 b3 Nf6 g3 Bf5|...e6:c4 e6 g3 Nf6 Bg2 Be7"],
+["Trompowsky Attack","d4 Nf6 Bg5",52,"2...Ne4:Ne4 Bf4 c5 f3 Qa5+ c3 Nf6|2...e6:e6 e4 h6 Bxf6 Qxf6|2...d5:d5 Bxf6 exf6 e3|2...c5:c5 Bxf6 gxf6 d5"],
+["Four Knights Game","e4 e5 Nf3 Nc6 Nc3 Nf6",52,"Spanish:Bb5 Bb4 O-O O-O d3 d6|Rubinstein:Bb5 Nd4 Ba4 Bc5|Scotch:d4 exd4 Nxd4 Bb4|Italian Trick:Bc4 Nxe4 Nxe4 d5"]
+].forEach(([o,pre,sc,t])=>t.split('|').forEach(x=>{const k=x.lastIndexOf(':');DB.push([o,x.slice(0,k),pre+' '+x.slice(k+1),sc])}));
+DB.forEach(l=>{const g=new Chess(),out=[];for(const x of l[2].split(' ')){const m=g.move(x,{sloppy:true});if(!m)break;out.push(m.san)}l[2]=out.join(' ')});
+const $=id=>document.getElementById(id);
+const key=g=>g.fen().split(' ').slice(0,4).join(' ');
+function build(lines){const m={};for(const l of lines){const g=new Chess(),ms=l[2].split(' ');
+ for(let i=0;i<=ms.length;i++){const n=m[key(g)]||(m[key(g)]={lines:[],mv:{}});n.lines.push({l,end:i==ms.length});
+  if(i==ms.length)break;const s=n.mv[ms[i]]||(n.mv[ms[i]]={sum:0,n:0});s.sum+=l[3];s.n++;if(!g.move(ms[i]))break}}return m}
+const ALL=build(DB);
+let game=new Chess(),sel=null,mode='exp',tree=ALL,me='w',flipped=false,arrows=[],gen=0,busy=false,free=false,drag=null;
+const G={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'};
+const COL=['#1f9d55','#2a6fdb','#e08a00','#9b51c9'];
+const say=(t,c='')=>{$('msg').textContent=t;$('msg').className=c};
+function bookMoves(t=tree){const n=t[key(game)];if(!n)return[];const w=game.turn()=='w';
+ return Object.entries(n.mv).map(([san,s])=>({san,n:s.n,pct:Math.round(w?s.sum/s.n:100-s.sum/s.n)})).sort((a,b)=>b.n-a.n)}
+const info=san=>game.moves({verbose:true}).find(m=>m.san==san);
+
+// محرك مبسّط
+const V={p:100,n:320,b:330,r:500,q:900,k:0};
+function score(g){let s=0;g.board().forEach((r,y)=>r.forEach((p,x)=>{if(!p)return;let v=V[p.type];
+ const c=7-Math.abs(x-3.5)-Math.abs(y-3.5);if('pn'.includes(p.type))v+=c*6;if(p.type=='b')v+=c*3;
+ if('nb'.includes(p.type)&&y==(p.color=='w'?7:0))v-=20;if(p.type=='k'&&(x==6||x==2))v+=40;s+=p.color=='w'?v:-v}));return g.turn()=='w'?s:-s}
+function search(g,d,a,b){let ms=g.moves({verbose:true});if(!ms.length)return g.in_check()?-99999-d:0;
+ if(d<=0){const s=score(g);if(s>=b||d<=-2)return s;a=Math.max(a,s);ms=ms.filter(m=>m.captured);if(!ms.length)return a}
+ ms.sort((x,y)=>(V[y.captured]||0)-(V[x.captured]||0));
+ for(const m of ms){g.move(m.san);const v=-search(g,d-1,-b,-a);g.undo();if(v>=b)return v;if(v>a)a=v}return a}
+function ranked(){const g=new Chess(game.fen());return g.moves().map(san=>{g.move(san);const v=-search(g,1,-1e6,1e6);g.undo();return{san,v}}).sort((a,b)=>b.v-a.v)}
+
+function openingName(){const g=new Chess();let name='وضعية البداية',sub='حرّك قطعة لتبدأ';
+ for(const san of game.history()){g.move(san);const n=ALL[key(g)];if(!n)continue;
+  const f=[...new Set(n.lines.map(x=>x.l[0]))],v=[...new Set(n.lines.map(x=>x.l[1]+'|'+x.l[0]))],end=n.lines.find(x=>x.end);
+  if(end){name=end.l[0];sub=end.l[1]}else if(f.length==1){name=f[0];sub=v.length==1?n.lines[0].l[1]:'التفرع لم يتحدد بعد'}
+  else{name='بداية مشتركة';sub=f.slice(0,3).join('، ')}}
+ return[name,sub]}
+
+function draw(){const b=$('board'),h=game.history({verbose:true}),last=h[h.length-1];b.innerHTML='';
+ const tg=sel?game.moves({square:sel,verbose:true}).map(m=>m.to):[];
+ for(let i=0;i<64;i++){const k=flipped?63-i:i,f=k%8,r=8-(k>>3),s='abcdefgh'[f]+r,e=document.createElement('div');
+  e.className='sq'+((f+r)%2?' d':'')+(s==sel?' sel':'')+(last&&(s==last.from||s==last.to)?' last':'')+(tg.includes(s)?' t':'');e.dataset.s=s;
+  const p=game.get(s);if(p)e.innerHTML=`<span class="p ${p.color}">${G[p.type]}\uFE0E</span>`;b.appendChild(e)}
+ const xy=s=>{let x=s.charCodeAt(0)-97,y=8-s[1];if(flipped){x=7-x;y=7-y}return[x+.5,y+.5]};
+ let out='',lab='';arrows.forEach((a,i)=>{const[x1,y1]=xy(a.from),[x2,y2]=xy(a.to),an=Math.atan2(y2-y1,x2-x1),c=COL[i%4];
+  const pt=(d,o)=>`${x2-d*Math.cos(an)-o*Math.sin(an)},${y2-d*Math.sin(an)+o*Math.cos(an)}`;
+  out+=`<g opacity=".82"><path d="M${x1},${y1}L${pt(.35,0)}" stroke="${c}" stroke-width=".16"/><polygon points="${x2},${y2} ${pt(.42,.24)} ${pt(.42,-.24)}" fill="${c}"/></g>`;
+  if(a.pct!=null)lab+=`<circle cx="${x2}" cy="${y2+.22}" r=".25" fill="${c}"/><text x="${x2}" y="${y2+.3}" font-size=".22" text-anchor="middle" fill="#fff">${a.pct}%</text>`});
+ $('arrows').innerHTML=out+lab;
+ const[n,s]=openingName();$('name').innerHTML=`<b><bdi>${n}</bdi></b><span><bdi>${s}</bdi></span>`;
+ $('hist').textContent=game.history().map((m,i)=>(i%2?'':(i/2+1)+'. ')+m).join(' ')}
+
+function list(ms){$('moves').innerHTML='';ms.forEach((m,i)=>{const b=document.createElement('button');b.className='mv';
+ b.style.borderInlineStart='6px solid '+COL[i%4];const r=mode=='exp'&&m.pct!=null?answer(m.san):'';b.innerHTML=`<span><bdi>${m.san}</bdi>${r?` — الرد: <bdi>${r}</bdi>`:''}</span><span>${m.pct!=null?m.pct+'%':'مقترحة'}</span>`;b.onclick=()=>{const x=info(m.san);if(x)play(x.from,x.to)};$('moves').appendChild(b)})}
+const answer=san=>{if(!game.move(san))return'';const r=bookMoves()[0];game.undo();return r?r.san:''};
+function teach(o){if(!$('teach').checked){say('دورك.');return}const ms=bookMoves();arrows=ms.map(toArrow);list(ms);say((o?'الخصم لعب \u2066'+o+'\u2069. ':'')+'ردّك: \u2066'+ms.map(x=>x.san).join(' , ')+'\u2069','ok');draw()}
+const toArrow=m=>({...info(m.san),pct:m.pct});
+
+function suggest(prefix){const g=gen,pos=game.fen();say(prefix+' جارٍ البحث عن أفضل رد…','oob');
+ setTimeout(()=>{if(g!=gen||pos!=game.fen())return;const best=ranked()[0];if(!best)return;say(`${prefix} أفضل رد مقترح: \u2066${best.san}\u2069`,'oob');arrows=[toArrow(best)];list([best]);draw()},60)}
+function over(){if(!game.game_over())return false;say(game.in_checkmate()?'كش مات. انتهت المباراة.':'انتهت المباراة بالتعادل.','ok');return true}
+
+function refresh(){arrows=[];list([]);
+ if(mode=='exp'){const ms=bookMoves();draw();if(over())return;
+  if(ms.length){const top=ms.slice(0,4);arrows=top.map(toArrow);list(ms);say('اختر سهماً أو العب أي نقلة.');draw()}
+  else if(ALL[key(game)])say('نهاية التفرع، أو نقلة خارج هذا القسم.','ok');
+  else suggest('خارج الكتاب (Out of Book).')}
+ else draw()}
+
+function play(from,to){if(busy)return;sel=null;
+ if(mode=='tr'&&game.turn()!=me){draw();return}
+ const expected=bookMoves(),m=game.move({from,to,promotion:'q'});if(!m){draw();return}
+ if(mode=='exp'||free){arrows=[];if(mode=='exp')refresh();else{list([]);draw();reply()}return}
+ if(expected.some(x=>x.san==m.san)){say('نقلة صحيحة.','ok');arrows=[];list([]);draw();reply();return}
+ const known=!!ALL[key(game)];busy=true;arrows=[];draw();const g=gen;
+ setTimeout(()=>{if(g!=gen)return;game.undo();busy=false;arrows=expected.map(toArrow);list(expected);
+  say((known?'نقلة معروفة لكنها خارج الافتتاحية المختارة.':'خارج الكتاب (Out of Book): نقلة خاطئة.')+' الصحيح: \u2066'+expected.map(x=>x.san).join(' , ')+'\u2069','bad');draw()},700)}
+
+function reply(){if(over())return;busy=true;const g=gen;
+ setTimeout(()=>{if(g!=gen)return;busy=false;const ms=bookMoves();
+  if(!free&&!ms.length){say('أحسنت، أتممت التفرع. اضغط «ابدأ التدريب» لتفرع آخر.','ok');free=true;busy=true;return}
+  if(!free&&$('weird').checked&&game.history().length>2&&Math.random()<.25){
+   const odd=ranked().filter(x=>!ms.some(b=>b.san==x.san)&&!(()=>{const c=new Chess(game.fen());c.move(x.san);return ALL[key(c)]})()).slice(0,3);
+   if(odd.length){game.move(odd[Math.random()*odd.length|0].san);free=true;draw();if(!over())suggest('خارج الكتاب: الخصم خرج عن النظرية.');return}}
+  if(free){const r=ranked()[0];game.move(r.san);draw();if(!over())suggest('خارج الكتاب.');return}
+  let t=Math.random()*ms.reduce((a,x)=>a+x.n,0);const c=ms.find(x=>(t-=x.n)<0)||ms[0];game.move(c.san);draw();
+  if(over())return;if(!bookMoves().length){say('أحسنت، أتممت التفرع. اضغط «ابدأ التدريب» لتفرع آخر.','ok');busy=true}else teach(c.san)},550)}
+
+function restart(){gen++;game=new Chess();sel=null;busy=false;free=false;
+ if(mode=='tr'){me=$('color').value;flipped=me=='b';tree=pick();say('دورك.');refresh();if(me=='b')reply();else teach()}
+ else{tree=pick();refresh()}}
+function pick(){const v=$('line').value;return sec?build(DB.filter(l=>l[0]==sec&&(!v||l[1]==v))):ALL}
+let sec=DB[0][0];
+function section(n){sec=n;[...$('secs').children].forEach(b=>b.className=b.dataset.n==n?'on':'');const q=$('line');q.innerHTML='';const ls=DB.filter(l=>l[0]==n);q.add(new Option(n?'كل التفرعات ('+ls.length+')':'كل الافتتاحيات',''));ls.forEach(l=>q.add(new Option(l[1],l[1])));$('color').value=/Defense|Benko/.test(n)?'b':'w'}
+function setMode(m){if(m=='tr'&&!sec)section(DB[0][0]);mode=m;$('mExp').className=m=='exp'?'on':'';$('mTr').className=m=='tr'?'on':'';$('trainer').hidden=m!='tr';restart()}
+
+const B=$('board');
+B.onpointerdown=e=>{const q=e.target.closest('.sq');if(!q||busy)return;const s=q.dataset.s,p=game.get(s);
+ if(sel&&sel!=s&&(!p||p.color!=game.turn())){play(sel,s);return}
+ if(p&&p.color==game.turn()&&(mode=='exp'||p.color==me)){e.preventDefault();sel=s;draw();
+  const el=B.querySelector(`[data-s=${s}] .p`);drag={el,x:e.clientX,y:e.clientY,s};el.style.position='relative';el.style.zIndex=5;B.setPointerCapture(e.pointerId)}};
+B.onpointermove=e=>{if(drag)drag.el.style.transform=`translate(${e.clientX-drag.x}px,${e.clientY-drag.y}px)`};
+B.onpointerup=e=>{if(!drag)return;const{s,el}=drag;drag=null;el.style.transform='';
+ const q=document.elementFromPoint(e.clientX,e.clientY)?.closest('.sq');if(q&&q.dataset.s!=s)play(s,q.dataset.s)};
+B.onpointercancel=()=>{drag=null;draw()};
+
+$('undo').onclick=()=>{gen++;busy=false;sel=null;game.undo();if(mode=='tr'){if(game.turn()!=me)game.undo();free=game.history().length>0&&!tree[key(game)];say('دورك.');refresh();if(game.turn()!=me)reply()}else refresh()};
+$('reset').onclick=$('start').onclick=restart;
+$('line').onchange=$('color').onchange=$('teach').onchange=restart;
+$('flip').onclick=()=>{flipped=!flipped;draw()};
+$('hint').onclick=()=>{if(busy||free)return;const ms=bookMoves();arrows=ms.map(toArrow);list(ms);draw()};
+$('all').onclick=()=>{if(busy)return;const pos=game.fen(),out=$('moves'),top=s=>{const n=ALL[s];return n&&Object.entries(n.mv).sort((a,b)=>b[1].n-a[1].n)[0]?.[0]};
+ const ms=game.moves().map(san=>{game.move(san);const k=!!ALL[key(game)];game.undo();return{san,k}}).sort((a,b)=>b.k-a.k);out.innerHTML='';let i=0;
+ const step=()=>{if(pos!=game.fen()||i>=ms.length)return;const{san}=ms[i++];game.move(san);let r=top(key(game)),src='من الكتاب';if(!r){r=ranked()[0]?.san;src='محرك'}game.undo();
+  const d=document.createElement('div');d.className='mv';d.innerHTML=`<span><bdi>${san}</bdi> — الرد: <bdi>${r||'لا يوجد'}</bdi></span><small style="margin:0">${r?src:''}</small>`;out.appendChild(d);setTimeout(step)};step()};
+$('mExp').onclick=()=>setMode('exp');$('mTr').onclick=()=>setMode('tr');
+['',...new Set(DB.map(l=>l[0]))].forEach(n=>{const b=document.createElement('button');b.textContent=n||'الكل';b.dataset.n=n;b.onclick=()=>{section(n||'');if(!n&&mode=='tr')setMode('exp');else restart()};$('secs').appendChild(b)});section(DB[0][0]);
+function theme(c){document.documentElement.style.setProperty('--l',c[0]);document.documentElement.style.setProperty('--d',c[1]);try{localStorage.setItem('board',JSON.stringify(c))}catch(e){}}
+[['#eae3d2','#7b8f6a','زيتوني'],['#f0d9b5','#b58863','خشبي'],['#dee6ee','#6e8cab','أزرق'],['#e6e0ee','#8b76a8','بنفسجي']].forEach(c=>{const b=document.createElement('button');b.className='sw';b.style.background=`linear-gradient(135deg,${c[0]} 50%,${c[1]} 50%)`;b.setAttribute('aria-label','رقعة '+c[2]);b.onclick=()=>theme(c);$('themes').appendChild(b)});
+try{const c=JSON.parse(localStorage.getItem('board'));if(c)theme(c)}catch(e){}
+restart();
+</script>
+</body>
+</html>
