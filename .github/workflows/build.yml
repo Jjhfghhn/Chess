@@ -1,0 +1,33 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Prepare app
+        run: |
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 chess.js@0.10.3
+          mkdir www
+          cp index.html www/
+          cp node_modules/chess.js/chess.js www/chess.js
+          sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js#chess.js#' www/index.html
+          echo '{"appId":"com.example.chesstrainer","appName":"Chess Openings","webDir":"www"}' > capacitor.config.json
+          npx cap add android
+      - name: Build
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chess-openings-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
